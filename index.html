@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EMR - Login</title>
+<style>
+  :root { --cyan: #00F5FF; --magenta: #FF00E5; --bg: #060606; --card: rgba(15,15,15,0.7); --border: rgba(255,255,255,0.08); }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  body { background: radial-gradient(circle at 20% 20%, rgba(0,245,255,0.08), transparent 40%), radial-gradient(circle at 80% 80%, rgba(255,0,229,0.08), transparent 40%), var(--bg); color: #fff; display:grid; place-items:center; min-height:100vh; }
+  @keyframes glow { 0%,100%{filter:drop-shadow(0 0 20px rgba(0,245,255,0.4))} 50%{filter:drop-shadow(0 0 35px rgba(255,0,229,0.6))} }
+ .glass { width: 90%; max-width: 450px; background: var(--card); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 24px; padding: 30px; box-shadow: 0 8px 40px rgba(0,0,0,0.5); }
+ .top-logo { text-align: center; margin-bottom: 30px; cursor: pointer; }
+ .logo-main { width: 150px; animation: glow 3s infinite; }
+ .brand { font-size: 10px; letter-spacing: 5px; color: #777; margin-top: 8px; }
+ .auth-toggle { display: flex; background: #0a0a0a; border-radius: 14px; padding: 4px; margin-bottom: 24px; }
+ .toggle-btn { flex: 1; padding: 12px; border: none; background: transparent; color: #aaa; border-radius: 10px; font-weight: 600; cursor: pointer; }
+ .toggle-btn.active { background: linear-gradient(90deg, var(--cyan), var(--magenta)); color: #000; }
+  input { width: 100%; padding: 16px; border-radius: 14px; background: #0a0a0a; border: 1px solid var(--border); color: white; font-size: 15px; margin: 8px 0; }
+ .btn-primary { width: 100%; padding: 16px; border: none; border-radius: 14px; background: linear-gradient(90deg, var(--cyan), var(--magenta)); color: #000; font-weight: 800; font-size: 16px; cursor: pointer; margin-top: 10px; }
+ .btn-role { width: 48%; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: #0a0a0a; color: #fff; font-weight: 700; font-size: 16px; cursor: pointer; }
+ .link { color: var(--cyan); text-align: center; margin-top: 15px; cursor: pointer; font-size: 14px; }
+ .popup { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 99; }
+ .popup.active { display: flex; }
+ .popup-box { background: var(--card); padding: 25px; border-radius: 20px; width: 90%; max-width: 450px; border: 1px solid var(--border); }
+</style>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#00D4FF">
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js')}</script>
+<title>EM RIDES</title> <meta property="og:title" content="EM RIDES"> <meta property="og:image" content="https://emrides.netlify.app/icon-512.png"> <meta property="og:type" content="website"> <meta name="twitter:card" content="summary_large_image">
+<!-- Google Analytics for EM RIDES --> <script async src="https://www.googletagmanager.com/gtag/js?id=G-9MRXKZ0YMG"></script> <script> window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('consent', 'default', { 'analytics_storage': 'denied', 'ad_storage': 'denied' }); gtag('js', new Date()); gtag('config', 'G-9MRXKZ0YMG'); </script>
+<script> // 1. BLOCK RIGHT CLICK document.addEventListener('contextmenu', event => event.preventDefault()); // 2. BLOCK KEYBOARD SHORTCUTS: F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+U document.addEventListener('keydown', function(e) { if ( e.key === 'F12' || // F12 (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J')) || // Ctrl+Shift+I / J (e.ctrlKey && e.key === 'u') // Ctrl+U View Source ) { e.preventDefault(); } }); // 3. BLOCK DEVTOOLS OPEN DETECTION - Shows warning (function() { const threshold = 160; setInterval(() => { if (window.outerWidth - window.innerWidth > threshold || window.outerHeight - window.innerHeight > threshold) { document.body.innerHTML = '<div style="background:#0A0A0A;color:#00FFFF;text-align:center;padding:50px;font-family:sans-serif"><h1>EMRides</h1><p>Developer tools are disabled.</p></div>'; } }, 1000); })(); </script>
+</head>
+<body>
+
+<!-- ADMIN LOGIN POPUP -->
+<div id="adminLoginPopup" class="popup">
+  <div class="popup-box">
+    <h3>🔒 Underground Admin Login</h3>
+    <input id="adminPass" type="password" placeholder="Admin Secret">
+    <button class="btn-primary" onclick="setAdmin()">Activate Admin</button>
+  </div>
+</div>
+
+<!-- PAGE 1: AUTH -->
+<div id="authPage" class="glass">
+  <div class="top-logo" onclick="logoClick()">
+    <img src="icon-512.png" class="logo-main">
+    <p class="brand">ERMELO MIDNIGHTS RIDES</p>
+  </div>
+  <div class="auth-toggle">
+    <button class="toggle-btn active" onclick="setMode(false)">Sign Up</button>
+    <button class="toggle-btn" onclick="setMode(true)">Sign In</button>
+  </div>
+  <div id="signupFields"><input type="text" id="signupName" placeholder="Full Name"></div>
+  <input type="tel" id="authPhone" placeholder="Cell Number +27..." value="+27">
+  <input type="password" id="authPassword" placeholder="Password">
+  <button class="btn-primary" id="btnMain">Create Account</button>
+  <p class="link" onclick="forgotPassword()">Forgot Password?</p>
+</div>
+
+<!-- PAGE 2: ROLE SELECT -->
+<div id="rolePage" class="glass" style="display:none; text-align:center;">
+  <h2>Welcome <span id="welcomeName"></span></h2>
+  <p style="color:#aaa; margin:15px 0 25px;">Choose how you want to use EMR</p>
+  <div style="display:flex; gap:10px;">
+    <button class="btn-role" onclick="enterApp('rider')">🚖 Rider</button>
+    <button class="btn-role" onclick="enterApp('driver')">🚗 Driver</button>
+  </div>
+</div>
+
+<script>
+const ADMIN_NUMBER = '+27671386135';
+const ADMIN_PASS = 'EMR2003';
+const ADMIN_WHATSAPP = '27696362686';
+
+let users = JSON.parse(localStorage.getItem('emr_users') || '{}');
+let forgotRequests = JSON.parse(localStorage.getItem('emr_forgot') || '[]');
+let isLoginMode = false; let logoClicks = 0; let tempUser = null;
+
+// Auto-create admin
+if(!users[ADMIN_NUMBER]){
+  users[ADMIN_NUMBER] = {name: 'Saint', pass: ADMIN_PASS, isAdmin: true};
+  localStorage.setItem('emr_users', JSON.stringify(users));
+}
+
+function setMode(login){
+  isLoginMode = login;
+  document.querySelectorAll('.toggle-btn').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('btnMain').innerText = login? 'Sign In' : 'Create Account';
+  document.getElementById('signupFields').style.display = login? 'none' : 'block';
+}
+
+document.getElementById('btnMain').onclick = () => {
+  const name = document.getElementById('signupName').value.trim();
+  let phone = document.getElementById('authPhone').value.trim().replace(/^0/, '');
+  if(!phone.startsWith('+27')) phone = '+27' + phone.replace('+27','');
+  const pass = document.getElementById('authPassword').value;
+
+  if(isLoginMode){
+    if(users[phone] && users[phone].pass === pass){
+      tempUser = {phone,...users[phone]};
+      localStorage.setItem('emr_activeUser', phone);
+      if(users[phone].isAdmin){
+        localStorage.setItem('emr_isAdmin', 'true');
+        window.location.href = 'app.html?role=admin'; // ADMIN AUTO GO
+      } else {
+        document.getElementById('authPage').style.display = 'none';
+        document.getElementById('rolePage').style.display = 'block';
+        document.getElementById('welcomeName').innerText = users[phone].name;
+      }
+    } else alert('Invalid login');
+  } else {
+    if(!name) return alert('Enter name');
+    if(users[phone]) return alert('Account exists');
+    users[phone] = {name, pass, isAdmin: false};
+    localStorage.setItem('emr_users', JSON.stringify(users));
+    tempUser = {phone,...users[phone]};
+    localStorage.setItem('emr_activeUser', phone);
+    document.getElementById('authPage').style.display = 'none';
+    document.getElementById('rolePage').style.display = 'block';
+    document.getElementById('welcomeName').innerText = name;
+  }
+}
+
+function enterApp(role){
+  localStorage.setItem('emr_isAdmin', 'false');
+  window.location.href = `app.html?role=${role}`;
+}
+
+function logoClick(){
+  logoClicks++; setTimeout(()=>logoClicks=0, 2000);
+  if(logoClicks >= 5) document.getElementById('adminLoginPopup').classList.add('active');
+}
+
+function setAdmin(){
+  const pass = document.getElementById('adminPass').value;
+  if(pass === ADMIN_PASS){
+    alert('Admin mode activated! Login with: ' + ADMIN_NUMBER);
+    document.getElementById('adminLoginPopup').classList.remove('active');
+    document.getElementById('authPhone').value = ADMIN_NUMBER;
+  } else alert('Wrong secret');
+}
+
+function forgotPassword(){
+  let phone = document.getElementById('authPhone').value;
+  if(!phone || phone === '+27') return alert('Enter your number first');
+  if(!forgotRequests.find(r=>r.phone===phone)){
+    forgotRequests.push({phone, name: users[phone]?.name || 'Unknown', time: new Date().toLocaleString()});
+    localStorage.setItem('emr_forgot', JSON.stringify(forgotRequests));
+  }
+  window.open(`https://wa.me/${ADMIN_WHATSAPP}?text=Hi%20EMR%20I%20forgot%20my%20password.%20Number:%20${phone}`);
+}
+</script>
+<!-- EM RIDES 16.5S BLOCKER --> <style> #em-loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 99999; display: flex; justify-content: center; align-items: center; opacity: 0; visibility: hidden; } /* BAR IN CENTER */ #loading-bar { width: 0%; height: 5px; background: linear-gradient(90deg, #00F0FF, #FF00D4); border-radius: 3px; box-shadow: 0 0 25px #00F0FF, 0 0 40px #FF00D4; opacity: 1; } @keyframes barLoadReverse { 0% { width: 0%; } 33% { width: 0%; } /* 0-5s black */ 66% { width: 100%; } /* 5-10s load */ 100% { width: 0%; } /* 10-15s reverse */ } @keyframes fadeIn { to { opacity: 1; visibility: visible; } } @keyframes loaderGone { to { opacity: 0; visibility: hidden; } } </style> <div id="em-loader"> <div id="loading-bar"></div> </div> <script> // 1.5 SECOND SPLASH setTimeout(() => { document.getElementById('em-loader').style.animation = 'fadeIn 0.5s forwards'; document.getElementById('loading-bar').style.animation = 'barLoadReverse 15s linear forwards'; }, 1500); // <-- 1.5s // 16.5S TOTAL: 1.5s splash + 15s bar setTimeout(() => { document.getElementById('em-loader').style.animation = 'loaderGone 0.5s forwards'; }, 16500); </script>
+<!-- EM RIDES Cookie Banner --> <style> #cookie-banner {position:fixed; bottom:20px; left:20px; right:20px; background:#111; color:#fff; padding:15px; border-radius:10px; box-shadow:0 4px 12px rgba(0,0,0,0.4); z-index:99999; font-family:Arial; font-size:14px; display:none; max-width:500px; margin:auto;} #cookie-banner button {background:#15803d; color:#fff; border:none; padding:10px 15px; border-radius:6px; margin:5px; cursor:pointer; font-weight:bold;} #cookie-banner a {color:#4ade80; text-decoration:underline;} </style> <div id="cookie-banner"> <p>🍪 EM RIDES uses cookies to improve your ride booking experience. Analytics cookies help us serve you better. <a href="/cookie-policy.html">Cookie Policy</a></p> <button onclick="acceptCookies()">Allow all</button> <button onclick="rejectCookies()">Reject all</button> </div> <script> function acceptCookies(){ localStorage.setItem('em_cookies', 'accepted'); document.getElementById('cookie-banner').style.display='none'; gtag('consent', 'update', {'analytics_storage': 'granted', 'ad_storage': 'granted'}); } function rejectCookies(){ localStorage.setItem('em_cookies', 'rejected'); document.getElementById('cookie-banner').style.display='none'; } if(!localStorage.getItem('em_cookies')){ setTimeout(()=>{document.getElementById('cookie-banner').style.display='block'}, 1000); } </script>
+</body>
+</html>

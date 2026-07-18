@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>EMR</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <meta property="og:image" content="https://emrides.netlify.app/apple-touch-icon.png">
+<!-- EMR Favicon Pack -->
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#00f5ff">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "EMR",
+  "url": "https://emrides.netlify.app/",
+  "logo": "https://emrides.netlify.app/apple-touch-icon.png"
+}
+</script>
+<style>
+    :root {
+      --cyan: #00f5ff; --magenta: #ff00e5; --bg: #0f0f13;
+      --glass: rgba(20,20,30,0.7); --border: rgba(0,245,255,0.2);
+      --red: #ff4444; --green: #00ff88;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Outfit', sans-serif; background: var(--bg); color: #fff; padding-bottom: 80px; }
+    .splash { position: fixed; inset: 0; background: #000; z-index: 9999; display: flex; align-items: center; justify-content: center; flex-direction: column; animation: fadeOut 1s 2s forwards; }
+ @keyframes fadeOut { to { opacity: 0; visibility: hidden; } }
+    @keyframes moonGlow { 0%,100%{filter:drop-shadow(0 0 15px var(--cyan))} 50%{filter:drop-shadow(0 0 30px var(--magenta))} }
+    @keyframes pulse { 0%,100%{opacity:1; transform: scale(1);} 50%{opacity:0.6; transform: scale(1.02);} }
+    .logo-svg { filter: drop-shadow(0 0 20px var(--cyan)); cursor: pointer; }
+    .header { background: linear-gradient(180deg, #000, rgba(0,0,0,0)); padding: 15px; text-align: center; position: sticky; top: 0; z-index: 100; }
+    .container { max-width: 450px; margin: auto; padding: 15px; }
+    .glass { background: var(--glass); backdrop-filter: blur(16px); border: 1px solid var(--border); border-radius: 24px; padding: 20px; margin: 15px 0; box-shadow: 0 0 30px rgba(0,245,255,0.1); }
+    input, button, select, textarea { width: 100%; padding: 15px; margin: 8px 0; border: 1px solid var(--border); border-radius: 14px; font-size: 15px; background: rgba(0,0,0,0.4); color: #fff; font-family: 'Outfit'; }
+    input:focus, textarea:focus, select:focus { outline: 2px solid var(--cyan); border: none; }
+    button { background: linear-gradient(135deg, var(--cyan), var(--magenta)); color: #000; font-weight: 800; cursor: pointer; border: none; transition: 0.2s; text-transform: uppercase; letter-spacing: 1px; }
+    button:disabled { background: #222; color: #555; cursor: not-allowed; opacity: 0.5; }
+    .btn-alt { background: rgba(255,0,229,0.2); color: var(--magenta); border: 1px solid var(--magenta); }
+    .btn-alt[style*="pointer-events: none"] { opacity: 0.5; }
+    .btn-whatsapp { background: #25D366; color: #fff; }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-sos { background: var(--red); color: #fff; animation: pulse 1s infinite; }
+    .btn-small { padding: 10px 14px; font-size: 13px; width: auto; margin: 5px 5px 0 0; }
+    h1, h2, h3 { font-family: 'Space Grotesk'; }
+    h2 { font-size: 26px; color: var(--cyan); margin-bottom: 15px; }
+    h3 { font-size: 18px; color: var(--magenta); margin: 20px 0 10px 0; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--glass); backdrop-filter: blur(16px); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 12px 0; z-index: 100; }
+    .nav-item { text-align: center; font-size: 11px; cursor: pointer; color: #666; }
+    .nav-item.active { color: var(--cyan); }
+    .nav-item div { font-size: 24px; margin-bottom: 2px; }
+    .hidden { display: none!important; }
+    .badge { background: var(--cyan); color: #000; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+    .badge-debt { background: var(--red); color: #fff; }
+    #map, #adminMap { height: 220px; border-radius: 18px; margin: 10px 0; border: 1px solid var(--border); }
+    .price-display { background: linear-gradient(135deg, rgba(0,245,255,0.1), rgba(255,0,229,0.1)); border: 1px solid var(--cyan); border-radius: 16px; padding: 25px; text-align: center; margin: 15px 0; }
+    .price-display b { font-size: 48px; color: var(--cyan); font-family: 'Space Grotesk'; }
+    .price-preview { background: rgba(0,245,255,0.1); border: 1px solid var(--cyan); border-radius: 14px; padding: 15px; margin: 10px 0; text-align: center; font-size: 18px; }
+    .price-preview b { font-size: 32px; color: var(--cyan); font-family: 'Space Grotesk'; display: block; margin: 5px 0; }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stat { background: rgba(0,0,0,0.4); padding: 18px; border-radius: 16px; text-align: center; border: 1px solid var(--border); }
+    .stat b { font-size: 28px; color: var(--cyan); display: block; font-family: 'Space Grotesk'; }
+    .payment-info { background: rgba(255,0,229,0.1); border: 1px solid var(--magenta); border-radius: 14px; padding: 15px; margin: 10px 0; }
+    .debt-card { border-left: 4px solid #ff4444; }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 9998; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .modal-content { background: var(--glass); border: 1px solid var(--red); border-radius: 24px; padding: 30px; max-width: 400px; text-align: center; }
+    optgroup { color: var(--cyan); font-weight: 700; font-size: 14px; }
+    option { color: #fff; background: #0f0f13; padding: 8px; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 15px; }
+    .tab { flex: 1; padding: 12px; background: rgba(0,0,0,0.4); border: 1px solid var(--border); border-radius: 14px; text-align: center; cursor: pointer; }
+    .tab.active { background: linear-gradient(135deg, var(--cyan), var(--magenta)); color: #000; font-weight: 700; }
+    .toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: var(--glass); border: 1px solid var(--cyan); padding: 15px 20px; border-radius: 14px; z-index: 9997; backdrop-filter: blur(16px); }
+    #countdown-box { transition: all 0.3s; }
+    .chat-box { height:180px; overflow-y:auto; background:#000; border-radius:12px; padding:10px; margin:10px 0; border:1px solid var(--border); }
+    .typing-indicator { font-size:12px; color:#999; font-style:italic; margin:5px 0; }
+  </style>
+  <link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#00D4FF">
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js')}</script>
+<title>EM RIDES</title> <meta property="og:title" content="EM RIDES"> <meta property="og:image" content="https://emrides.netlify.app/icon-512.png"> <meta property="og:type" content="website"> <meta name="twitter:card" content="summary_large_image">
+<!-- Google Analytics for EM RIDES --> <script async src="https://www.googletagmanager.com/gtag/js?id=G-9MRXKZ0YMG"></script> <script> window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('consent', 'default', { 'analytics_storage': 'denied', 'ad_storage': 'denied' }); gtag('js', new Date()); gtag('config', 'G-9MRXKZ0YMG'); </script>
+<script> // 1. BLOCK RIGHT CLICK document.addEventListener('contextmenu', event => event.preventDefault()); // 2. BLOCK KEYBOARD SHORTCUTS: F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+U document.addEventListener('keydown', function(e) { if ( e.key === 'F12' || // F12 (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J')) || // Ctrl+Shift+I / J (e.ctrlKey && e.key === 'u') // Ctrl+U View Source ) { e.preventDefault(); } }); // 3. BLOCK DEVTOOLS OPEN DETECTION - Shows warning (function() { const threshold = 160; setInterval(() => { if (window.outerWidth - window.innerWidth > threshold || window.outerHeight - window.innerHeight > threshold) { document.body.innerHTML = '<div style="background:#0A0A0A;color:#00FFFF;text-align:center;padding:50px;font-family:sans-serif"><h1>EMRides</h1><p>Developer tools are disabled.</p></div>'; } }, 1000); })(); </script>
+</head>
+<body>
+  
+<div class="splash">
+  <div style="text-align:center;">
+    <div style="color:#00f5ff; font-size:11px; letter-spacing:3px; opacity:0.8; margin-bottom:15px;">
+      CREATED BY <span style="font-weight:700; font-size:13px;">SAINT</span>
+    </div>
+    <svg class="logo-svg" width="180" height="90" viewBox="0 0 180 90">
+      <defs><linearGradient id="neonGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" style="stop-color:#00f5ff;stop-opacity:1" />
+        <stop offset="100%" style="stop-color:#ff00e5;stop-opacity:1" />
+      </linearGradient></defs>
+      <text x="10" y="60" font-family="Space Grotesk" font-size="60" fill="url(#neonGrad)" font-weight="700">EM</text>
+      <path d="M120 20 L170 20 M125 35 L165 35 M130 50 L160 50" stroke="url(#neonGrad)" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+    <div style="color:#555; font-size:11px; margin-top:15px; letter-spacing:4px;">ERMELO MIDNIGHTS RIDES</div>
+  </div>
+</div>
+  <div class="header">
+    <svg class="logo-svg" width="90" height="45" viewBox="0 0 180 90" onclick="adminTap()">
+      <defs><linearGradient id="neonGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" style="stop-color:#00f5ff;stop-opacity:1" />
+        <stop offset="100%" style="stop-color:#ff00e5;stop-opacity:1" />
+      </linearGradient></defs>
+      <text x="10" y="60" font-family="Space Grotesk" font-size="60" fill="url(#neonGrad2)" font-weight="700">EM</text>
+      <path d="M120 20 L170 20 M125 35 L165 35 M130 50 L160 50" stroke="url(#neonGrad2)" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <div id="debtModal" class="modal hidden">
+    <div class="modal-content">
+      <div style="font-size:60px;">⚠️</div>
+      <h2 style="color:var(--red);">PAY YOUR DEBT</h2>
+      <p>You owe EMR: <b style="font-size:24px; color:var(--red);">R<span id="modalDebtAmount">0</span></b></p>
+      <p style="color:#999; margin:15px 0;">You cannot go online until you pay.</p>
+      <button class="btn-whatsapp" onclick="payDebtWhatsApp()">💬 SEND POP VIA WHATSAPP</button>
+      <button class="btn-alt" onclick="closeDebtModal()">CLOSE</button>
+    </div>
+  </div>
+
+  <div class="container" id="app">
+    <!-- RIDER VIEW -->
+    <div id="riderView">
+      <div class="glass" id="bookingPanel">
+          <div id="countdown-box" style="margin:15px auto; padding:15px; text-align:center; border:2px solid #00FFEA; border-radius:12px; background:#0a0a0a;">
+            <div id="countdown-label" style="font-size:14px; color:#aaa; margin-bottom:5px;">APP STATUS</div>
+            <div id="countdown-timer" style="font-size:28px; font-weight:bold; color:#00FFEA; letter-spacing:2px;">--:--</div>
+          </div>
+        <h2>📍 BOOK RIDE</h2>
+        <div id="priceDisplay" class="price-display hidden">
+          <div style="font-size:12px; color:#999;" id="priceLabel">MINIMUM FARE</div>
+          <b id="currentFare">R90</b>
+          <div style="font-size:11px; color:#aaa;" id="fareBreakdown">Base fare</div>
+        </div>
+
+        <select id="r-pickup" onchange="updatePricePreview()">
+          <option value="">📍 Select Pickup Location...</option>
+        </select>
+        <p style="text-align:center; color:#999; font-size:12px; margin:8px 0;">OR</p>
+<input 
+  type="text" 
+  id="r-pickup-custom" 
+  placeholder="📍 Type your pickup address..." 
+  style="width:100%; padding:12px; border-radius:12px; border:1px solid #00f5ff; background:rgba(0,0,0,0.5); color:#fff; margin-bottom:15px;"
+  oninput="updatePricePreview()"
+/>
+        <button class="btn-small btn-alt" onclick="useMyLocation()">📍 USE MY GPS LOCATION</button>
+        <select id="r-dropoff" onchange="updatePricePreview()">
+          <option value="">🏁 Select Drop-off Location...</option>
+        </select>
+        <p style="text-align:center; color:#999; font-size:12px; margin:8px 0;">OR</p>
+<input 
+  type="text" 
+  id="r-dropoff-custom" 
+  placeholder="📍 Type your drop-off address..." 
+  style="width:100%; padding:12px; border-radius:12px; border:1px solid #00f5ff; background:rgba(0,0,0,0.5); color:#fff; margin-bottom:15px;"
+  oninput="updatePricePreview()"
+/>
+        <div id="pricePreview" class="price-preview">Select pickup + drop-off to see price</div>
+        <input id="r-name" placeholder="👤 Your Full Name *" required>
+        <input id="r-phone" placeholder="📱 Your WhatsApp number e.g 27727935896">
+        <div id="map"></div>
+        <button id="bookBtn" onclick="bookRide()">✅ CONFIRM BOOKING</button>
+        <div id="r-status"></div>
+        
+      </div>
+    </div>
+
+<!-- PROFILE VIEW - HOME SCREEN -->
+  <div id="profileView" class="hidden">
+    <div class="glass">
+      <div style="text-align:center; margin-bottom:20px; ">
+        <div style="font-size:60px; ">⚙️</div>
+      <h2 id="profileWelcomeName">Welcome</h2>
+      <p id="profileWelcomePhone" style="color:#999;"></p>
+      <p id="profileWelcomeType" style="color:var(--cyan);"></p>
+    </div>
+
+  <button class="btn" onclick="donateEMR()">💸 Donations</button>
+<button class="btn" onclick="referFriend()">🎁 Referrals</button>
+<button class="btn-danger" onclick="logout()">🚪 Logout</button>
+      <!-- ADMIN SECTION - ONLY SHOWS FOR ADMIN -->
+        <div id="adminSectionInProfile" class="hidden">
+            <hr style="border-color:#333; margin:20px 0;">
+            <h2>👑 ADMIN PANEL</h2>
+
+            <!-- STATS -->
+            <div class="glass">
+                <h3>📊 STATS</h3>
+                <div class="stat-grid">
+                  <div class="stat"><b id="totalUsersStat">0</b>Total Users</div>
+                  <div class="stat"><b id="totalRidersStat">0</b>Total Riders</div>
+                  <div class="stat"><b id="totalDriversStat">0</b>Total Drivers</div>
+                  <div class="stat"><b id="ridesTodayStat">0</b>Rides Today</div>
+                </div>
+            </div>
+
+            <!-- REQUESTS TAB -->
+            <div class="glass">
+                <h3>🔑 FORGOT PIN REQUESTS</h3>
+                <div id="forgotRequestsList">No requests</div>
+            </div>
+        </div>
+      </div>
+    </div>
+    <!-- DRIVER VIEW -->
+    <div id="driverView" class="hidden">
+      <div class="glass" id="driverAuth">
+        <div class="tabs">
+          <div class="tab active" onclick="switchDriverTab('login', this)">LOGIN</div>
+          <div class="tab" onclick="switchDriverTab('register', this)">REGISTER</div>
+        </div>
+        
+        <div id="driverLoginPanel">
+          <h2>🔑 DRIVER LOGIN</h2>
+          <input id="d-login-phone" placeholder="📱 WhatsApp Number e.g 27727935896">
+          <input id="d-login-pin" type="password" placeholder="🔢 Your 4-Digit PIN" maxlength="4">
+          <button onclick="loginDriver()">SIGN IN</button>
+        </div>
+        <p style="text-align:center; color:#00f5ff; cursor:pointer; margin-top:10px;" onclick="forgotPassword()">Forgot PIN?</p>
+        
+        <div id="driverRegisterPanel" class="hidden">
+          <h2>🚗 DRIVER REGISTRATION</h2>
+          <input id="d-name" placeholder="👤 Full Name">
+          <input id="d-phone" placeholder="📱 WhatsApp Number e.g 27727935896">
+          <input id="d-car-brand" placeholder="🚘 Car Brand: Toyota">
+          <input id="d-car-model" placeholder="🚘 Car Model: Corolla">
+          <input id="d-car-color" placeholder="🎨 Car Color: White">
+          <input id="d-plate" placeholder="🔢 License Plate: ABC123MP">
+          <input id="d-pin" type="password" placeholder="🔢 Create 4-Digit PIN" maxlength="4">
+          <input id="d-pin-confirm" type="password" placeholder="🔢 Confirm PIN" maxlength="4">
+          <button onclick="registerDriver()">SUBMIT FOR APPROVAL</button>
+          <div style="background:linear-gradient(135deg, rgba(255,0,229,0.2), rgba(0,245,255,0.2)); border:2px solid var(--cyan); border-radius:14px; padding:15px; margin-top:15px; text-align:center;">
+            <b style="color:var(--cyan); font-size:16px;">⚠️ PAY REGISTRATION FEE</b><br>
+            <b style="color:#fff; font-size:18px;">R30</b><br>
+            <span style="color:#aaa;">to Capitec Account:</span><br>
+            <b style="color:var(--magenta); font-size:20px; letter-spacing:2px;">2316851866</b><br>
+            <span style="color:#999; font-size:12px;">Admin will approve you after payment</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="driverDash" class="hidden">
+        <div class="glass">
+          <h2>🚗 DASHBOARD</h2>
+          <p>Status: <b id="d-status">Pending</b></p>
+          <!-- DRIVER WALLET -->
+<div class="glass" style="margin-bottom:20px;">
+  <h3 style="color:#ff00e5; text-align:center; margin-bottom:15px;">💰 WALLET</h3>
+  <p style="font-size:28px; font-weight:bold; text-align:center; margin:10px 0;">You owe EMR: <span id="debtAmount">R0</span></p>
+  <button onclick="payBalance()" style="width:100%; background:#25D366; color:#fff; padding:14px; border:none; border-radius:12px; font-size:16px; font-weight:bold; cursor:pointer;">PAY NOW</button>
+</div>
+          <button id="d-toggle" onclick="toggleActive()">GO ONLINE</button>
+          
+          <button class="btn-alt btn-small" onclick="logoutDriver()">LOG OUT</button>
+        </div>
+        <div class="glass">
+          <h3>📊 STATS</h3>
+          <div class="stat-grid">
+            <div class="stat"><b id="totalRides">0</b>Rides Done</div>
+            <div class="stat"><b id="totalDebt">R0</b>Owing EMR</div>
+          </div>
+          <div style="background:rgba(255,0,229,0.1); border:1px solid var(--magenta); padding:10px; border-radius:12px; text-align:center; margin-top:10px;">
+            <b style="color:var(--magenta)">EMR FEE: R20</b> per completed ride
+          </div>
+        </div>
+        <!-- LEADERBOARD -->
+<div class="glass" style="margin-bottom:20px;">
+  <h3 style="color:#ff00e5; text-align:center; margin-bottom:15px;">🏆 TOP DRIVERS</h3>
+  <div id="leaderboard-list">
+    <p style="text-align:center; opacity:0.7;">Loading...</p>
+  </div>
+</div>
+        <div class="glass">
+  <h3>📲 GROW EMR</h3>
+  <button class="btn-whatsapp" onclick="window.open('https://wa.me/?text=Join EMR Rides - Ermelo Midnight Taxi. R20 per ride to admin. Register: https://emrides.netlify.app')">
+    📲 INVITE DRIVERS
+  </button>
+  <p style="font-size:12px; color:#999; margin-top:8px;">Send to driver groups. More drivers = More rides</p>
+</div>
+        <div class="glass">
+          <h3>📢 RIDE REQUESTS</h3>
+          <div id="rideRequests"></div>
+        </div>
+        <div class="glass hidden" id="activeRidePanel">
+          <h3>🚘 ACTIVE RIDE</h3>
+          <div id="activeRideDetails"></div>
+          <div class="glass" style="padding:15px; margin-top:10px;">
+            <h4>💬 CHAT WITH RIDER</h4>
+            <div id="chatMessages" class="chat-box"></div>
+            <div id="typingIndicator" class="typing-indicator"></div>
+            <input id="chatInput" placeholder="Type message..." oninput="setTyping(true)" onkeypress="if(event.key==='Enter') sendChat()">
+            <button class="btn-small" onclick="sendChat()">SEND</button>
+          </div>
+          <button class="btn-alt" onclick="openNavigation()">🗺️ OPEN IN GOOGLE MAPS</button>
+          <button onclick="completeRide()">✅ RIDE COMPLETE - PAY R20 FEE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN VIEW - HIDDEN UNTIL 5X TAP -->
+    <div id="adminView" class="hidden">
+      <div class="glass">
+        <h2>👑 ADMIN ACCESS</h2>
+        <button class="btn-danger btn-small" onclick="clearAllData()" style="margin-bottom:10px;">🗑️ CLEAR ALL DATA</button>
+        <input id="adminPass" type="password" placeholder="🔒 Password">
+        <button onclick="adminLogin()">UNLOCK CONTROL</button>
+      </div>
+      <div id="adminDash" class="hidden">
+        <div class="tabs">
+          <div class="tab active" onclick="switchAdminTab('requests', this)">REQUESTS</div>
+          <div class="tab" onclick="switchAdminTab('chats', this)">💬 CHATS</div>
+          <div class="tab" onclick="switchAdminTab('drivers', this)">DRIVERS</div>
+        </div>
+        <div id="adminTab-requests">
+          <div class="glass">
+            <h2>📢 LIVE REQUESTS</h2>
+            <div id="adminRequests"></div>
+          </div>
+        </div>
+        <div id="adminTab-chats" class="hidden">
+          <div class="glass">
+            <h2>💬 RIDE CHATS - 72HR HISTORY</h2>
+            <input id="chatSearch" placeholder="🔍 Search by Name, Phone, Ride ID" oninput="searchChats()">
+            <div id="adminChatsList"></div>
+          </div>
+        </div>
+        <div id="adminTab-drivers" class="hidden">
+          <div class="glass">
+            <h2>💰 LIVE REVENUE</h2>
+            <div class="stat-grid">
+              <div class="stat"><b id="revToday">R0</b>Today</div>
+              <div class="stat"><b id="revWeek">R0</b>This Week</div>
+              <div class="stat"><b id="revMonth">R0</b>This Month</div>
+              <div class="stat"><b id="totalOwed">R0</b>Total Owed</div>
+            </div>
+          </div>
+          <div class="glass">
+            <h2>🗺️ LIVE DRIVER GPS</h2>
+            <div id="adminMap"></div>
+            <div id="allDriversList"></div>
+          </div>
+          <div class="glass">
+            <h2>💬 WHATSAPP BLAST</h2>
+            <textarea id="blastMessage" placeholder="Type message to send..." rows="3"></textarea>
+            <button class="btn-whatsapp btn-small" onclick="blastDrivers()">BLAST ALL DRIVERS</button>
+            <button class="btn-whatsapp btn-small" onclick="blastRiders()">BLAST PENDING RIDERS</button>
+          </div>
+          <div class="glass">
+            <h2>💰 DRIVER DEBTS</h2>
+            <div class="stat-grid">
+              <div class="stat"><b id="totalRidesAdmin">0</b>Rides Today</div>
+              <div class="stat"><b id="activeDrivers">0</b>Online Now</div>
+            </div>
+            <div id="debtList"></div>
+          </div>
+          <div class="glass">
+            <h3>🆔 VERIFY DRIVERS</h3>
+            <div id="pendingDrivers"></div>
+          </div>
+          <div class="glass">
+            <h3>👥 ALL CUSTOMERS</h3>
+            <div id="customersList"></div>
+          </div>
+          <div class="glass">
+            <h3>🚫 BAN MANAGEMENT</h3>
+            <input id="banPhone" placeholder="📱 Phone to ban">
+            <button onclick="banNumber()">BAN USER</button>
+            <div id="bannedList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+      <div class="nav-item active" onclick="showView('riderView', this)"><div>🚕</div>Rider</div>
+      <div class="nav-item" id="driverTab" onclick="checkDriverAccess()"><div>🚗</div>Driver</div>
+      <div class="nav-item" id="adminTab" onclick="checkAdminAccess()" style="display:none;"><div>👑</div>Admin</div>
+      <div class="nav-item" onclick="showView('profileView', this)"><div>⚙️</div>Profile</div>
+    </div>
+  </div>
+
+<script>
+// ===== EMR LOGIN GUARD =====
+const ADMIN_NUMBER = '+27671386135';
+const ADMIN_WHATSAPP = '27696362686';
+const activeUser = localStorage.getItem('emr_activeUser');
+const isAdmin = localStorage.getItem('emr_isAdmin') === 'true';
+const urlParams = new URLSearchParams(window.location.search);
+const role = urlParams.get('role');
+
+if(!activeUser){
+  window.location.href = 'index.html'; // Not logged in
+}
+
+let users = JSON.parse(localStorage.getItem('emr_users') || '{}');
+let currentUser = users[activeUser];
+let forgotRequests = JSON.parse(localStorage.getItem('emr_forgot') || '[]');
+
+// SET WELCOME NAME
+document.addEventListener('DOMContentLoaded', () => {
+  if(document.getElementById('profileName')) document.getElementById('profileName').innerText = currentUser.name;
+  if(document.getElementById('riderName')) document.getElementById('riderName').innerText = currentUser.name;
+  if(document.getElementById('driverName')) document.getElementById('driverName').innerText = currentUser.name;
+
+  // AUTO SWITCH TAB BASED ON ROLE
+  if(role === 'rider') switchTab('riderPage');
+  if(role === 'driver') switchTab('driverPage');
+  if(role === 'admin' && isAdmin) {
+    switchTab('profilePage');
+    document.getElementById('adminSection').style.display = 'block';
+    loadAdminData();
+  }
+});
+
+// ===== PROFILE FUNCTIONS =====
+function referFriend(){
+  const message = `Join EMR - Ermelo Midnights Rides. Use my referral: ${currentUser.name} ${activeUser}. Download here: https://emrides.netlify.app`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(message)}`);
+}
+
+function donateEMR(){
+  window.open(`https://wa.me/${ADMIN_WHATSAPP}?text=Hi%20EMR%20I%20want%20to%20donate`);
+}
+
+function logout(){
+  localStorage.removeItem('emr_activeUser');
+  localStorage.removeItem('emr_isAdmin');
+  window.location.href = 'index.html';
+}
+
+// ===== ADMIN FUNCTIONS =====
+function loadAdminData(){
+  const allUsers = Object.values(users);
+  document.getElementById('totalUsers').innerText = allUsers.length;
+  document.getElementById('totalRiders').innerText = allUsers.filter(u=>!u.isAdmin).length;
+  document.getElementById('totalDrivers').innerText = allUsers.filter(u=>!u.isAdmin).length; // You can add driver flag later
+  document.getElementById('reqCount').innerText = forgotRequests.length;
+  loadRequestsTab();
+}
+
+function loadRequestsTab(){
+  let html = '';
+  forgotRequests.forEach((r,i)=>{
+    html += `<div class="request-item"><div><b>${r.name}</b><br><small>${r.phone}<br>${r.time}</small></div><button class="btn-small" onclick="resetPass(${i})">Reset</button></div>`;
+  });
+  document.getElementById('adminTab-requests').innerHTML = html || 'No password requests';
+}
+
+function resetPass(i){
+  const req = forgotRequests[i];
+  const tempPass = 'EMR' + Math.floor(Math.random()*9000+1000);
+  users[req.phone].pass = tempPass; users[req.phone].forceChange = true;
+  localStorage.setItem('emr_users', JSON.stringify(users));
+  window.open(`https://wa.me/${req.phone.replace('+','')}?text=Your%20EMR%20temp%20password%20is:%20${tempPass}`);
+  forgotRequests.splice(i,1); localStorage.setItem('emr_forgot', JSON.stringify(forgotRequests));
+  loadRequestsTab(); loadAdminData();
+}
+</script>
+  <script type="module">
+     if(localStorage.getItem('tncAccepted') !== 'true' && !window.location.href.includes('terms.html')) {
+  window.location.href = 'terms.html';
+}
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+    import { getDatabase, ref, push, onValue, set, update, remove, get } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+    import * as L from 'https://unpkg.com/leaflet@1.9.4/dist/leaflet-src.esm.js';
+
+    const CONFIG = {
+      ADMIN_PASS: "EMR2003",
+      DRIVER_FEE: 20,
+      REG_FEE: 30,
+      AUTO_BAN_DEBT: 100,
+      DEBT_WARNING: 60,
+      ADMIN_WHATSAPP: "27696362686",
+      ADMIN_BANK: "Capitec 2316851866 - Ref: Phone Number",
+      OPEN_HOUR: 17,
+      CLOSE_HOUR: 6,
+      PRICE_PER_KM: 10,
+      BASE_FARE: 30,
+      AUTO_BAN_DAYS: 3,
+      MIN_FARE: 90
+    };
+    
+    const ERMELO_LOCATIONS = {
+      "Wesselton": ["Wesselton Ext 1", "Wesselton Ext 2", "Wesselton Ext 3", "Wesselton Ext 4", "Wesselton Ext 5", "New Township", "Wesselton Clinic", "Wesselton Stadium"],
+      "Ermelo Central": ["CBD", "Cassim Park", "Ermelo Mall", "Ermelo Hospital", "Police Station", "Municipality", "Taxi Rank", "Highveld Mall", "Pick n Pay Center", "Spar Center", "Main Street", "Oark Center", "Merino Mall"],
+      "Chrissiesmeer Road": ["Duffield Park", "Eastdene", "West Acres", "Fairview", "Ermelo Primary School"],
+      "Bethal Road": ["Noordkruin", "Smarty Town", "Phumula", "Ext 32", "Ext 33", "Ext 34", "Noord Primary"],
+      "Industrial": ["Industrial Area", "Railway Station", "Transnet", "Industrial Clinic"],
+      "Schools": ["Hoërskool Ermelo", "Ermelo Christian School", "Laerskool Ermelo", "Reggie Masuku High", "Ligbron Academy"],
+      "Suburbs": ["Camden", "Breyten Road", "Lothair Road", "Amersfoort Road"],
+      "New Ermelo":["Ext 32","Ext 33","Ext 34","Acacia 4 way stop", "New ermelo primary school"],
+      "Nearby Towns": ["Amsterdam", "Breyten", "Carolina", "Morgenzon", "Warburton", "Chrissiesmeer"]
+    };
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDu84v4KZXwHGTaz7OUw0NhjOd-uJCAX5U",
+      authDomain: "emr-rides.firebaseapp.com",
+      databaseURL: "https://emr-rides-default-rtdb.firebaseio.com",
+      projectId: "emr-rides",
+      storageBucket: "emr-rides.firebasestorage.app",
+      messagingSenderId: "502920717427",
+      appId: "1:502920717427:web:c8e3bd8a0e0dc5b2d53606"
+    };
+    const app = initializeApp(firebaseConfig); 
+    const db = getDatabase(app);
+    let map, adminMap, currentUser = { id: localStorage.getItem('emrUserId'), type: null };
+    let activeRideId = null, pickupCoords = null, dropoffCoords = null, currentDistance = 0;
+    let adminTaps = 0, currentDriverLocation = null, driverMarkers = {}, activeRideData = null;
+    let typingTimeout = null;
+
+    function showToast(msg) {
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.innerHTML = msg;
+      document.body.appendChild(t);
+      if (navigator.vibrate) navigator.vibrate(200);
+      setTimeout(() => t.remove(), 3000);
+    }
+
+    function notifyAdmin(title, body) {
+      const msg = `🔔 EMR ALERT: ${title}%0A${body}`;
+      window.open(`https://wa.me/${CONFIG.ADMIN_WHATSAPP}?text=${msg}`, '_blank');
+      showToast(`📲 ${title}`);
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    }
+
+    function buildLocationDropdowns() {
+      let options = '<option value="">Select location...</option>';
+      Object.entries(ERMELO_LOCATIONS).forEach(([township, areas]) => {
+        options += `<optgroup label="${township}">`;
+        areas.forEach(area => {
+          options += `<option value="${area}, Ermelo">${area}</option>`;
+        });
+        options += '</optgroup>';
+      });
+      document.getElementById('r-pickup').innerHTML = options;
+      document.getElementById('r-dropoff').innerHTML = options.replace('Select location...', 'Select drop-off...');
+    }
+    setTimeout(buildLocationDropdowns, 2500);
+
+    window.updatePricePreview = () => {
+      const pickup = document.getElementById('r-pickup').value;
+      const dropoff = document.getElementById('r-dropoff').value;
+      if (pickup && dropoff) {
+        calculateFare();
+        document.getElementById('priceDisplay').classList.remove('hidden');
+      }
+    }
+
+    window.adminTap = () => {
+      adminTaps++;
+      if (adminTaps >= 5) {
+        document.getElementById('adminTab').style.display = 'block';
+        showView('adminView', document.getElementById('adminTab'));
+        adminTaps = 0;
+      }
+      setTimeout(() => adminTaps = 0, 2000);
+    }
+
+    function isEMROpen() {
+      const h = new Date().getHours();
+      return (h >= CONFIG.OPEN_HOUR) || (h < CONFIG.CLOSE_HOUR);
+    }
+
+    function checkOperatingHours() {
+      const now = new Date();
+      const hour = now.getHours();
+      
+      const open = (hour >= 17) || (hour < 6);
+      
+      const labelEl = document.getElementById('countdown-label');
+      const timerEl = document.getElementById('countdown-timer');
+      const boxEl = document.getElementById('countdown-box');
+      const bookBtn = document.getElementById('bookBtn');
+      const gpsBtn = document.querySelector('.btn-alt');
+      
+      if (open) {
+        let closingTime = new Date();
+        if (hour >= 17) closingTime.setDate(closingTime.getDate() + 1);
+        closingTime.setHours(6, 0, 0, 0);
+        
+        let diff = closingTime - now;
+        let diffMinutes = Math.floor(diff / 1000 / 60);
+        
+        if(diffMinutes <= 1 && diffMinutes >= 0){
+          let sec = Math.floor(diff / 1000) % 60;
+          if(sec === 0 && navigator.vibrate) navigator.vibrate([300,100,300]);
+        }
+        
+        let h = String(Math.floor(diff / 1000 / 60 / 60)).padStart(2, '0');
+        let m = String(Math.floor(diff / 1000 / 60) % 60).padStart(2, '0');
+        let s = String(Math.floor(diff / 1000) % 60).padStart(2, '0');
+        
+        labelEl.innerHTML = '● APP CLOSES IN';
+        labelEl.style.color = '#25D366';
+        timerEl.innerHTML = h + ":" + m + ":" + s;
+        
+        if(diffMinutes <= 10 && diffMinutes >= 0){
+          boxEl.style.border = '2px solid #FF3B30';
+          timerEl.style.color = '#FF3B30';
+          boxEl.style.animation = 'pulse 1s infinite'; 
+          labelEl.innerHTML = '⚠️ APP CLOSING SOON!';
+        } else {
+          boxEl.style.border = '2px solid #00FFEA';
+          timerEl.style.color = '#00FFEA';
+          boxEl.style.animation = 'none';
+        }
+        
+        bookBtn.disabled = false;
+        bookBtn.innerText = '✅ CONFIRM BOOKING';
+        if(gpsBtn) gpsBtn.style.pointerEvents = 'auto';
+        
+      } else {
+        let openingTime = new Date();
+        openingTime.setHours(17, 0, 0, 0);
+        
+        let diff = openingTime - now;
+        let h = String(Math.floor(diff / 1000 / 60 / 60)).padStart(2, '0');
+        let m = String(Math.floor(diff / 1000 / 60) % 60).padStart(2, '0');
+        let s = String(Math.floor(diff / 1000) % 60).padStart(2, '0');
+        
+        labelEl.innerHTML = '● APP OPENS IN';
+        labelEl.style.color = '#FF3B30';
+        timerEl.innerHTML = h + ":" + m + ":" + s;
+        timerEl.style.color = '#FF3B30';
+        boxEl.style.border = '2px solid #FF3B30';
+        boxEl.style.animation = 'none';
+        
+        bookBtn.disabled = true;
+        bookBtn.innerText = '🌙 CLOSED';
+        if(gpsBtn) gpsBtn.style.pointerEvents = 'none';
+      }
+    }
+
+    setInterval(checkOperatingHours, 1000);
+    checkOperatingHours();
+
+    function calculateFare() {
+      const h = new Date().getHours();
+      let timeMultiplier = 1;
+      let label = 'DAY RATE';
+      if (h >= 18 || h < 5) { timeMultiplier = 1.5; label = '🌙 NIGHT RATE 18:00-04:59'; }
+      else if (h >= 17) { timeMultiplier = 1.2; label = 'EVENING RATE 17:00-17:59'; }
+      
+      let finalFare = CONFIG.BASE_FARE + (currentDistance * CONFIG.PRICE_PER_KM * timeMultiplier);
+      finalFare = Math.round(finalFare / 5) * 5;
+      if(finalFare < CONFIG.MIN_FARE) finalFare = CONFIG.MIN_FARE;
+      
+      let breakdown = `Base: R${CONFIG.BASE_FARE} + ${currentDistance.toFixed(1)}km x R${CONFIG.PRICE_PER_KM}`;
+      if (timeMultiplier > 1) breakdown += ` x ${timeMultiplier}`;
+      
+      document.getElementById('currentFare').innerText = 'R' + finalFare;
+      document.getElementById('priceLabel').innerText = 'MIN R' + CONFIG.MIN_FARE;
+      document.getElementById('fareBreakdown').innerText = breakdown;
+      document.getElementById('pricePreview').innerHTML = `💰 From R${finalFare}</b><br><span style="font-size:12px; color:#aaa;">Confirm final price with your driver</span>`;
+      return finalFare;
+    }
+
+    function updateDistance() {
+      if (pickupCoords && dropoffCoords) {
+        currentDistance = map.distance(pickupCoords, dropoffCoords) / 1000;
+        calculateFare();
+      }
+    }
+
+    setTimeout(() => {
+      map = L.map('map').setView([-26.5, 29.98], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+      map.on('click', (e) => {
+        if (!pickupCoords) {
+          pickupCoords = e.latlng; 
+          L.marker(pickupCoords).addTo(map).bindPopup('📍 Pickup').openPopup();
+        } else if (!dropoffCoords) {
+          dropoffCoords = e.latlng; 
+          L.marker(dropoffCoords).addTo(map).bindPopup('🏁 Drop-off').openPopup();
+          L.polyline([pickupCoords, dropoffCoords], {color: '#00f5ff'}).addTo(map);
+          updateDistance();
+        }
+      });
+    }, 3000);
+
+window.forgotPassword = () => {
+      const phone = document.getElementById('d-login-phone').value;
+      if(!phone) return alert('Enter your phone number first');
+      push(ref(db, 'forgotRequests'), {phone: phone, time: Date.now()});
+      showToast('Request sent to Admin');
+    }
+
+function loadAdminGodMode() {
+      // STATS
+      onValue(ref(db, 'customers'), snap => { document.getElementById('totalUsersStat').innerText = Object.keys(snap.val() || {}).length; });
+      onValue(ref(db, 'drivers'), snap => {
+        const drivers = Object.values(snap.val() || {});
+        document.getElementById('totalDriversStat').innerText = drivers.length;
+        document.getElementById('totalRidersStat').innerText = Object.keys(JSON.parse(localStorage.getItem('emr_users') || '{}')).length;
+      });
+      onValue(ref(db, 'rides'), snap => {
+        const rides = Object.values(snap.val() || {});
+        const today = new Date().setHours(0,0,0,0);
+        document.getElementById('ridesTodayStat').innerText = rides.filter(r => r.timestamp > today).length;
+      });
+
+      // REQUESTS
+      onValue(ref(db, 'forgotRequests'), snap => {
+        const reqs = snap.val() || {};
+        let html = '';
+        Object.entries(reqs).forEach(([id, r]) => {
+          html += `<div class="glass" style="padding:10px; margin:5px 0;">
+            <b>${r.phone}</b><br>
+            <small>${new Date(r.time).toLocaleString()}</small><br>
+            <button class="btn-small" onclick="resetDriverPin('${id}', '${r.phone}')">RESET PIN</button>
+          </div>`;
+        });
+        document.getElementById('forgotRequestsList').innerHTML = html || 'No requests';
+      });
+    }
+
+window.resetDriverPin = (reqId, phone) => {
+      const newPin = '1234';
+      get(ref(db, 'drivers')).then(snap => {
+        Object.entries(snap.val() || {}).forEach(([id, d]) => {
+          if(d.phone === phone){
+            update(ref(db, `drivers/${id}`), {pinHash: btoa(newPin + 'EMR2024SALT')});
+            window.open(`https://wa.me/${phone}?text=Your EMR temp PIN is: ${newPin}`, '_blank');
+            remove(ref(db, `forgotRequests/${reqId}`));
+            showToast('PIN reset to 1234');
+          }
+        });
+      });
+    }
+window.logoutUser = () => {
+      localStorage.removeItem('emrUserId');
+      currentUser.id = null;
+      currentUser.type = null;
+      location.reload(); // back to login
+    }
+
+function setProfileInfo(name, phone, type){
+      document.getElementById('profileWelcomeName').innerText = `Welcome, ${name}`; // SHOW NAME
+      document.getElementById('profileWelcomePhone').innerText = phone;
+      document.getElementById('profileWelcomeType').innerText = type;
+      showView('profileView', document.querySelectorAll('.nav-item')[2]);
+
+      // FORCE RESET VERSION - KICKS EVERYONE OUT ONCE
+      if(!localStorage.getItem('emr_v2_reset_done')){
+        localStorage.clear(); // wipe all logins
+        localStorage.setItem('emr_v2_reset_done', 'true');
+        showToast('App updated. Please sign up again.');
+        showView('authView', null); // send to login
+      }
+
+      // AUTO ADMIN CHECK
+      if(phone === '+27671386135'){
+        document.getElementById('adminSectionInProfile').classList.remove('hidden');
+        loadAdminGodMode();
+      } else {
+        document.getElementById('adminSectionInProfile').classList.add('hidden');
+      }
+    }
+    window.showView = (id, el) => {
+      document.querySelectorAll('#app > div').forEach(d => d.classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      if(el) el.classList.add('active');
+    }
+
+    window.switchDriverTab = (tab, el) => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('driverLoginPanel').classList.toggle('hidden', tab!== 'login');
+      document.getElementById('driverRegisterPanel').classList.toggle('hidden', tab!== 'register');
+    }
+
+    window.switchAdminTab = (tab, el) => {
+      document.querySelectorAll('#adminDash.tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('adminTab-requests').classList.toggle('hidden', tab!== 'requests');
+      document.getElementById('adminTab-chats').classList.toggle('hidden', tab!== 'chats');
+      document.getElementById('adminTab-drivers').classList.toggle('hidden', tab!== 'drivers');
+      if(tab === 'chats') loadAdminChats();
+    }
+
+    window.checkDriverAccess = () => {
+      showView('driverView', document.getElementById('driverTab'));
+      if(currentUser.id) checkDriverStatus();
+    }
+
+    window.checkAdminAccess = () => {
+      showView('adminView', document.getElementById('adminTab'));
+    }
+
+    window.useMyLocation = () => {
+      if (!isEMROpen()) return alert('🌙 EMR is closed. Opens 17:00-06:00');
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(pos => {
+          pickupCoords = L.latLng(pos.coords.latitude, pos.coords.longitude);
+          currentDriverLocation = pickupCoords;
+          L.marker(pickupCoords).addTo(map).bindPopup('📍 Your Location').openPopup();
+          map.setView(pickupCoords, 15);
+          document.getElementById('r-pickup').value = 'My Current Location, Ermelo';
+          updateDistance();
+          updateDriverLocation();
+        }, () => alert('Could not get location. Enable GPS.'));
+      }
+    }
+
+    function updateDriverLocation() {
+      if (currentUser.id && currentDriverLocation) {
+        update(ref(db, `drivers/${currentUser.id}`), {
+          lastLat: currentDriverLocation.lat,
+          lastLng: currentDriverLocation.lng,
+          lastUpdate: Date.now()
+        });
+      }
+    }
+
+    function checkAutoBan() {
+      get(ref(db, 'drivers')).then(snap => {
+        Object.entries(snap.val() || {}).forEach(([id, d]) => {
+          if (d.debt > 0 && d.lastPaymentDate) {
+            const daysSince = (Date.now() - d.lastPaymentDate) / (1000 * 60 * 60 * 24);
+            if (daysSince >= CONFIG.AUTO_BAN_DAYS &&!d.banned) {
+              update(ref(db, `drivers/${id}`), { banned: true, active: false, status: 'banned' });
+              notifyAdmin('AUTO-BAN', `Driver ${d.name} ${d.phone} banned. Owes R${d.debt} for ${Math.floor(daysSince)} days.`);
+            }
+          }
+        });
+      });
+    }
+    setInterval(checkAutoBan, 3600000);
+    checkAutoBan();
+
+    // CHAT FUNCTIONS
+    function sendChat(){
+  const msgInput = document.getElementById('chatInput');
+  const msg = msgInput.value.trim();
+  if(!msg || !activeRideId) {
+    showToast('No active ride');
+    return;
+  }
+  
+  const chatRef = push(ref(db, `chats/${activeRideId}/messages`));
+  
+  get(ref(db, `drivers/${currentUser.id}`)).then(snap => {
+    const d = snap.val();
+    set(chatRef, {
+      sender: 'driver',
+      name: d.name,
+      message: msg,
+      time: Date.now()
+    });
+    set(ref(db, `chats/${activeRideId}/typing/driver`), false);
+    msgInput.value = ''; // clear input
+    showToast('Message sent');
+  });
+}
+    window.sendChatRider = () => {
+      const msg = document.getElementById('chatInputRider').value;
+      const rideId = activeRideId || localStorage.getItem('currentRideId');
+      if(!msg ||!rideId) return;
+      const chatRef = push(ref(db, `chats/${rideId}/messages`));
+      const name = document.getElementById('r-name').value || 'Rider';
+      set(chatRef, {
+        sender: 'rider',
+        name: name,
+        message: msg,
+        time: Date.now()
+      });
+      set(ref(db, `chats/${rideId}/typing/rider`), false);
+      document.getElementById('chatInputRider').value = '';
+    }
+
+    window.setTyping = (isTyping) => {
+      if(!activeRideId) return;
+      set(ref(db, `chats/${activeRideId}/typing/driver`), isTyping);
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => {
+        set(ref(db, `chats/${activeRideId}/typing/driver`), false);
+      }, 2000);
+    }
+
+    window.setTypingRider = (isTyping) => {
+      const rideId = activeRideId || localStorage.getItem('currentRideId');
+      if(!rideId) return;
+      set(ref(db, `chats/${rideId}/typing/rider`), isTyping);
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => {
+        set(ref(db, `chats/${rideId}/typing/rider`), false);
+      }, 2000);
+    }
+
+    function loadChat(rideId){
+      onValue(ref(db, `chats/${rideId}/messages`), snap => {
+        const chats = snap.val() || {};
+        let html = '';
+        Object.values(chats).forEach(c => {
+          let align = c.sender === 'driver'? 'right' : 'left';
+          let color = c.sender === 'driver'? 'var(--cyan)' : 'var(--magenta)';
+          html += `<div style="text-align:${align}; margin:8px 0;">
+            <b style="color:${color}; font-size:11px;">${c.name}</b><br>
+            <span style="background:${color}; color:#000; padding:6px 10px; border-radius:10px; display:inline-block; max-width:70%;">${c.message}</span>
+          </div>`;
+        });
+        const driverBox = document.getElementById('chatMessages');
+        const riderBox = document.getElementById('chatMessagesRider');
+        if(driverBox) driverBox.innerHTML = html;
+        if(riderBox) riderBox.innerHTML = html;
+        if(driverBox) driverBox.scrollTop = 9999;
+        if(riderBox) riderBox.scrollTop = 9999;
+      });
+
+      onValue(ref(db, `chats/${rideId}/typing`), snap => {
+        const t = snap.val() || {};
+        let typingText = '';
+        if(t.rider) typingText = `👤 ${activeRideData?.riderName || 'Rider'} is typing...`;
+        if(t.driver) typingText = `🚗 Driver ${activeRideData?.driverName || ''} is typing...`;
+        const driverTyping = document.getElementById('typingIndicator');
+        const riderTyping = document.getElementById('typingIndicatorRider');
+        if(driverTyping) driverTyping.innerText = typingText;
+        if(riderTyping) riderTyping.innerText = typingText;
+      });
+    }
+        
+    function loadAdminChats(){
+      onValue(ref(db, 'chats'), snap => {
+        const chats = snap.val() || {};
+        let html = '';
+        Object.entries(chats).forEach(([rideId, data]) => {
+          const messages = Object.values(data.messages || {});
+          const lastMsg = messages[messages.length - 1];
+          if(!lastMsg) return;
+          const timeAgo = Date.now() - lastMsg.time;
+          if(timeAgo > 72 * 60 * 60 * 1000){
+            remove(ref(db, `chats/${rideId}`));
+            return;
+          }
+          html += `<div class="glass" style="padding:15px; margin:10px 0;">
+            <b>Ride #${rideId.substring(0,7)}</b> | ${new Date(lastMsg.time).toLocaleString()}<br>
+            👤 Rider: ${activeRideData?.riderName || 'Unknown'} | 🚗 Driver: ${activeRideData?.driverName || 'Unknown'}<br>
+            <button class="btn-small" onclick="viewChat('${rideId}')">VIEW FULL CHAT</button>
+          </div>`;
+        });
+        document.getElementById('adminChatsList').innerHTML = html || 'No active chats';
+      });
+    }
+
+    window.viewChat = (rideId) => {
+      const modal = document.createElement('div');
+      modal.className = 'modal';
+      modal.style.display = 'flex';
+      modal.innerHTML = `<div class="modal-content" style="max-width:500px;">
+        <h3 style="color:var(--cyan)">Chat: ${rideId.substring(0,7)}</h3>
+        <div id="adminChatViewer" style="height:300px; overflow-y:auto; background:#0b1022; padding:10px; border-radius:8px; text-align:left;"></div>
+        <button class="btn-alt" onclick="this.closest('.modal').remove()" style="margin-top:10px;">CLOSE</button>
+      </div>`;
+      document.body.appendChild(modal);
+      
+      const chatRef = ref(db, `chats/${rideId}/messages`);
+      onValue(chatRef, (snap) => {
+        const chats = snap.val() || {};
+        let html = '';
+        Object.values(chats).forEach(c => {
+          let align = c.sender === 'driver'? 'right' : 'left';
+          let color = c.sender === 'driver'? 'var(--cyan)' : 'var(--magenta)';
+          html += `<div style="text-align:${align}; margin:8px 0;">
+            <b style="color:${color}; font-size:11px;">${c.name}</b><br>
+            <span style="background:${color}; color:#000; padding:6px 10px; border-radius:10px; display:inline-block;">${c.message}</span>
+          </div>`;
+        });
+        document.getElementById('adminChatViewer').innerHTML = html;
+        document.getElementById('adminChatViewer').scrollTop = 9999;
+      });
+    }
+
+    window.searchChats = () => {
+      loadAdminChats();
+    }
+
+    window.bookRide = () => {
+      if (!isEMROpen()) return alert('🌙 EMR is closed. Opens 17:00-06:00');
+      const pickup = document.getElementById('r-pickup').value;
+      const dropoff = document.getElementById('r-dropoff').value;
+      const phone = document.getElementById('r-phone').value.replace(/[^0-9]/g,'');
+      const name = document.getElementById('r-name').value;
+      if (!pickup ||!dropoff ||!phone ||!name) return alert('Please fill Your Name, Phone, Pickup and Drop-off');
+      if (currentDistance === 0) currentDistance = 5;
+      const fare = calculateFare();
+      const rideRef = push(ref(db, 'rides'));
+      set(rideRef, {
+        pickup, dropoff, fare, distance: currentDistance,
+        status: 'pending', timestamp: Date.now(),
+        riderPhone: phone, riderName: name, riderId: currentUser.id || 'anon'
+      }).then(() => {
+        set(ref(db, `customers/${phone}`), {
+          phone: phone, name: name,
+          lastRide: Date.now(), pickup: pickup
+        });
+        localStorage.setItem('currentRideId', rideRef.key);
+        setProfileInfo(name, phone, 'Rider');
+        notifyAdmin('NEW RIDE BOOKING', `Customer: ${name} ${phone}%0APickup: ${pickup}%0ADrop: ${dropoff}%0AFare: R${fare}%0ADistance: ${currentDistance.toFixed(1)}km`);
+        document.getElementById('r-status').innerHTML = `<div class="glass" style="padding:20px; text-align:center;">
+          <div style="font-size:40px;">🎉</div>
+          <h3 style="color:var(--cyan);">THANK YOU ${name.toUpperCase()}!</h3>
+          <p><b>Your EMRides booking is confirmed</b> ✅</p>
+          <p style="margin:10px 0;">🚗 Waiting for driver to accept...</p>
+          <p style="color:var(--magenta);"><b>From R${fare} CASH</b></p>
+          <div class="glass" style="padding:15px; margin-top:10px;">
+            <h4>💬 CHAT WITH DRIVER</h4>
+            <div id="chatMessagesRider" class="chat-box"></div>
+            <div id="typingIndicatorRider" class="typing-indicator"></div>
+            <input id="chatInputRider" placeholder="Type message..." oninput="setTypingRider(true)" onkeypress="if(event.key==='Enter') sendChatRider()">
+            <button class="btn-small" onclick="sendChatRider()">SEND</button>
+          </div>
+          <button class="btn-alt" onclick="showView('riderView', document.querySelector('.nav-item'))">🏠 BACK TO HOME</button>
+        </div>`;
+        document.getElementById('r-pickup').value = '';
+        document.getElementById('r-dropoff').value = '';
+        document.getElementById('r-phone').value = '';
+        document.getElementById('r-name').value = '';
+        document.getElementById('pricePreview').innerHTML = 'Select pickup + drop-off to see price';
+        pickupCoords = null; dropoffCoords = null; currentDistance = 0;
+        document.getElementById('priceDisplay').classList.add('hidden');
+        loadChat(rideRef.key);
+      }).catch(err => {
+        alert('Booking failed: ' + err.message + '\n\nCheck Firebase Rules are set to public.');
+      });
+    }
+
+    function hashPIN(pin) {
+      return btoa(pin + 'EMR2024SALT');
+    }
+
+    window.registerDriver = () => {
+      const name = document.getElementById('d-name').value;
+      const phone = document.getElementById('d-phone').value.replace(/[^0-9]/g,'');
+      const brand = document.getElementById('d-car-brand').value;
+      const model = document.getElementById('d-car-model').value;
+      const color = document.getElementById('d-car-color').value;
+      const plate = document.getElementById('d-plate').value;
+      const pin = document.getElementById('d-pin').value;
+      const pinConfirm = document.getElementById('d-pin-confirm').value;
+
+      if (!name ||!phone ||!brand ||!model ||!color ||!plate ||!pin) return alert('Fill all fields');
+      if (pin.length!== 4) return alert('PIN must be 4 digits');
+      if (pin!== pinConfirm) return alert('PINs do not match');
+
+      get(ref(db, 'drivers')).then(snap => {
+        const drivers = snap.val() || {};
+        const exists = Object.values(drivers).find(d => d.phone === phone && d.status === 'approved');
+        if (exists) return alert('❌ This phone number is already registered and approved. Use LOGIN tab.');
+
+        const driverRef = push(ref(db, 'drivers'));
+        const car = `${color} ${brand} ${model}`;
+        set(driverRef, {
+          name, phone, car, brand, model, color, plate,
+          pinHash: hashPIN(pin),
+          active: false, banned: false, status: 'pending',
+          rating: 5.0, rides: 0, debt: 0,
+          registeredAt: Date.now(), lastPaymentDate: Date.now()
+        }).then(() => {
+          notifyAdmin('NEW DRIVER REGISTERED', `Name: ${name}%0APhone: ${phone}%0ACar: ${car}%0APlate: ${plate}%0A%0AApprove in admin panel`);
+          alert('Registration submitted! ✅\n\nPay R30 to 2316851866. Waiting for admin approval.');
+          document.getElementById('d-name').value = '';
+          document.getElementById('d-phone').value = '';
+          document.getElementById('d-car-brand').value = '';
+          document.getElementById('d-car-model').value = '';
+          document.getElementById('d-car-color').value = '';
+          document.getElementById('d-plate').value = '';
+          document.getElementById('d-pin').value = '';
+          document.getElementById('d-pin-confirm').value = '';
+        });
+      });
+    }
+
+    window.loginDriver = () => {
+      const phone = document.getElementById('d-login-phone').value.replace(/[^0-9]/g,'');
+      const pin = document.getElementById('d-login-pin').value;
+      if (!phone ||!pin) return alert('Enter phone and PIN');
+      if (pin.length!== 4) return alert('PIN must be 4 digits');
+
+      get(ref(db, 'drivers')).then(snap => {
+        const drivers = snap.val() || {};
+        const match = Object.entries(drivers).find(([id, d]) => d.phone === phone);
+        if (!match) return alert('❌ Driver not found. Register first.');
+
+        const [id, d] = match;
+        if (d.pinHash!== hashPIN(pin)) return alert('❌ Wrong PIN');
+        if (d.banned) return alert('🚫 Your account is banned. Contact admin.');
+        if (d.status === 'pending') return alert('⏳ Account pending approval. Wait for admin.');
+        if (d.status!== 'approved') return alert('❌ Account not approved');
+
+        currentUser.id = id;
+        currentUser.type = 'driver';
+        localStorage.setItem('emrUserId', currentUser.id);
+        checkDriverStatus();
+        showToast('✅ Welcome back ' + d.name);
+        setProfileInfo(d.name, d.phone, 'Driver');
+      });
+    }
+
+    window.logoutDriver = () => {
+      localStorage.removeItem('emrUserId');
+      currentUser.id = null;
+      currentUser.type = null;
+      document.getElementById('driverDash').classList.add('hidden');
+      document.getElementById('driverAuth').classList.remove('hidden');
+      document.getElementById('d-login-phone').value = '';
+      document.getElementById('d-login-pin').value = '';
+    }
+
+    function checkDriverStatus() {
+  if (!currentUser.id) return;
+  onValue(ref(db, `drivers/${currentUser.id}`), (snap) => {
+    if (!snap.exists()) {
+      logoutDriver();
+      return;
+    }
+    const d = snap.val();
+    document.getElementById('driverAuth').classList.add('hidden');
+    document.getElementById('driverDash').classList.remove('hidden');
+    document.getElementById('driverTab').style.display = 'block';
+    document.getElementById('d-status').innerText = d.banned? '🚫 BANNED' : d.status === 'pending'? '⏳ AWAITING ADMIN APPROVAL' : d.active? '🟢 ONLINE' : '🔴 OFFLINE';
+    
+    // DEBT CHECK
+    document.getElementById('totalRides').innerText = d.rides || 0;
+    document.getElementById('totalDebt').innerText = 'R' + (d.debt || 0);
+    document.getElementById('debtAmount').innerText = d.debt || 0;
+    document.getElementById('debtWarning').classList.toggle('hidden', (d.debt || 0) === 0);
+
+    // NEW: INSTANT R100 BAN LOCK
+    const owing = d.debt || 0;
+    if(owing >= CONFIG.AUTO_BAN_DEBT) { // R100
+      document.getElementById('d-toggle').disabled = true;
+      document.getElementById('d-toggle').innerText = '🚫 BANNED - PAY DEBT';
+      document.getElementById('rideRequests').innerHTML = '<div class="glass" style="text-align:center; color:var(--red);"><b>ACCOUNT BLOCKED</b><br>You owe R' + owing + '. Pay admin to continue.</div>';
+      document.getElementById('activeRidePanel').classList.add('hidden');
+      if(d.status === 'approved') {
+        update(ref(db, `drivers/${currentUser.id}`), { banned: true, active: false });
+      }
+      return; // STOP HERE
+    }
+    else {
+      // NORMAL - ENABLE BUTTON
+      document.getElementById('d-toggle').disabled = d.status !== 'approved' || d.banned;
+      document.getElementById('d-toggle').innerText = d.active ? '🔴 GO OFFLINE' : '🟢 GO ONLINE';
+    }
+
+    // OLD: R60 WARNING
+    if (d.debt > CONFIG.DEBT_WARNING && d.status === 'approved') {
+      document.getElementById('modalDebtAmount').innerText = d.debt;
+      document.getElementById('debtModal').classList.remove('hidden');
+    }
+
+    // NORMAL: Enable toggle if approved and not banned
+    document.getElementById('d-toggle').disabled = d.status!== 'approved' || d.banned;
+  });
+}
+    window.payDebtWhatsApp = () => {
+      get(ref(db, `drivers/${currentUser.id}`)).then(snap => {
+        if (snap.exists()) {
+          const d = snap.val();
+          window.open(`https://wa.me/${CONFIG.ADMIN_WHATSAPP}?text=EMR DEBT POP: I paid R${d.debt}. Driver: ${d.name} ${d.phone}`, '_blank');
+        }
+      });
+    }
+
+    window.toggleActive = () => {
+      get(ref(db, `drivers/${currentUser.id}`)).then(snap => {
+        if (snap.exists()) {
+          const d = snap.val();
+          
+          // R100 BAN CHECK - NEW
+          if ((d.debt || 0) >= CONFIG.AUTO_BAN_DEBT) {
+            document.getElementById('modalDebtAmount').innerText = d.debt;
+            document.getElementById('debtModal').classList.remove('hidden');
+            document.getElementById('d-toggle').innerText = '🚫 BANNED - PAY DEBT';
+            document.getElementById('d-toggle').disabled = true;
+            return;
+          }
+
+          if (!isEMROpen()) return alert('🌙 EMR is closed 06:00-17:00');
+          if (d.status === 'approved' && !d.banned) {
+            const newStatus = !d.active;
+            update(ref(db, `drivers/${currentUser.id}`), { active: newStatus });
+            
+            // UPDATE BUTTON TEXT
+            document.getElementById('d-toggle').innerText = newStatus ? '🔴 GO OFFLINE' : '🟢 GO ONLINE';
+            
+            if (newStatus && navigator.geolocation) {
+              navigator.geolocation.watchPosition(pos => {
+                currentDriverLocation = L.latLng(pos.coords.latitude, pos.coords.longitude);
+                updateDriverLocation();
+              });
+            }
+          }
+        }
+      });
+    }
+
+    window.closeDebtModal = () => document.getElementById('debtModal').classList.add('hidden');
+
+    window.sendSOS = () => {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(pos => {
+          notifyAdmin('SOS EMERGENCY', `Driver: ${currentUser.id}%0ALocation: https://maps.google.com/?q=${pos.coords.latitude},${pos.coords.longitude}`);
+          window.open(`https://wa.me/${CONFIG.ADMIN_WHATSAPP}?text=🆘 SOS EMERGENCY! Driver: ${currentUser.id}. Location: https://maps.google.com/?q=${pos.coords.latitude},${pos.coords.longitude}`, '_blank');
+        });
+      }
+    }
+
+    window.openNavigation = () => {
+      if (activeRideData) {
+        window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(activeRideData.dropoff)}&origin=${encodeURIComponent(activeRideData.pickup)}`, '_blank');
+      }
+    }
+
+    window.adminLogin = () => {
+      if (document.getElementById('adminPass').value === CONFIG.ADMIN_PASS) {
+        document.getElementById('adminDash').classList.remove('hidden');
+        loadAdminStats();
+        initAdminMap();
+        loadRideRequests();
+        loadCustomers();
+      } else alert('Access Denied');
+    }
+
+    function initAdminMap() {
+      if (adminMap) return;
+      setTimeout(() => {
+        adminMap = L.map('adminMap').setView([-26.5, 29.98], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(adminMap);
+        loadDriverMarkers();
+      }, 500);
+    }
+
+    function loadDriverMarkers() {
+      onValue(ref(db, 'drivers'), snap => {
+        const drivers = snap.val() || {};
+        Object.entries(drivers).forEach(([id, d]) => {
+          if (d.active && d.status === 'approved' &&!d.banned && d.lastLat && d.lastLng) {
+            if (driverMarkers[id]) {
+              driverMarkers[id].setLatLng([d.lastLat, d.lastLng]);
+            } else {
+              driverMarkers[id] = L.marker([d.lastLat, d.lastLng]).addTo(adminMap)
+             .bindPopup(`🚗 ${d.name}<br>📱 ${d.phone}<br>💰 Owes: R${d.debt || 0}`);
+            }
+          } else if (driverMarkers[id]) {
+            adminMap.removeLayer(driverMarkers[id]);
+            delete driverMarkers[id];
+          }
+        });
+      });
+    }
+
+    function loadAdminStats() {
+      const now = Date.now();
+      const today = new Date().setHours(0,0,0,0);
+      const week = now - 7*24*60*60*1000;
+      const month = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
+
+      onValue(ref(db, 'rides'), snap => {
+        const rides = Object.values(snap.val() || {});
+        const completed = rides.filter(r => r.status === 'completed');
+        document.getElementById('totalRidesAdmin').innerText = rides.filter(r => r.timestamp > today).length;
+        document.getElementById('revToday').innerText = 'R' + completed.filter(r => r.completedAt > today).length * CONFIG.DRIVER_FEE;
+        document.getElementById('revWeek').innerText = 'R' + completed.filter(r => r.completedAt > week).length * CONFIG.DRIVER_FEE;
+        document.getElementById('revMonth').innerText = 'R' + completed.filter(r => r.completedAt > month).length * CONFIG.DRIVER_FEE;
+      });
+
+      onValue(ref(db, 'drivers'), snap => {
+        const drivers = snap.val() || {};
+        document.getElementById('totalOwed').innerText = 'R' + Object.values(drivers).filter(d => d.debt > 0).reduce((sum, d) => sum + (d.debt || 0), 0);
+        document.getElementById('activeDrivers').innerText = Object.values(drivers).filter(d => d.active && d.status === 'approved' &&!d.banned).length;
+
+        let debtHtml = '', allDriversHtml = '', pendingHtml = '';
+        Object.entries(drivers).forEach(([id, d]) => {
+          let statusBadge = '';
+          if(d.banned) statusBadge = '<span class="badge badge-debt">BANNED</span>';
+          else if(d.status === 'pending') statusBadge = '<span class="badge" style="background:orange">PENDING</span>';
+          else if(d.active) statusBadge = '<span class="badge" style="background:var(--green)">ONLINE</span>';
+          else statusBadge = '<span class="badge" style="background:#555">OFFLINE</span>';
+
+          allDriversHtml += `<div class="glass" style="padding:12px; margin:8px 0;">
+            <b>${d.name}</b> ${statusBadge}<br>
+            📱 ${d.phone}<br>
+            🚗 ${d.car || 'N/A'} | 🔢 ${d.plate || 'N/A'}<br>
+            💰 Debt: <b style="color:#ff4444">R${d.debt || 0}</b> | Rides: ${d.rides || 0}<br>
+            <button class="btn-small btn-danger" onclick="removeDriver('${id}')">🗑️ REMOVE DRIVER</button>
+          </div>`;
+
+          if (d.debt > 0) {
+            debtHtml += `<div class="glass debt-card" style="padding:15px; margin:10px 0;">
+              <b>${d.name}</b> - ${d.phone} ${d.debt >= CONFIG.AUTO_BAN_DEBT? '<span class="badge badge-debt">BANNED</span>' : d.banned? '<span class="badge badge-debt">BANNED</span>' : ''}<br>
+              Owes: <b style="color:#ff4444">R${d.debt}</b><br>
+              <button class="btn-whatsapp btn-small" onclick="window.open('https://wa.me/${d.phone}?text=EMR PAYMENT REMINDER: Hi ${d.name}, you owe R${d.debt}. Pay to ${CONFIG.ADMIN_BANK}', '_blank')">💬 REMIND</button>
+              <button class="btn-small" onclick="clearDebt('${id}')">MARK PAID</button>
+            </div>`;
+          }
+
+          if (d.status === 'pending' &&!d.banned) {
+            pendingHtml += `<div class="glass" style="padding:15px;">
+              <b>${d.name}</b><br>📱 ${d.phone}<br>🚗 ${d.car}<br>🔢 ${d.plate}<br>
+              <button class="btn-small" onclick="approveDriver('${id}')">✅ APPROVE</button>
+              <button class="btn-small btn-danger" onclick="banDriver('${id}')">❌ REJECT</button>
+            </div>`;
+          }
+        });
+        document.getElementById('allDriversList').innerHTML = allDriversHtml || 'No drivers yet';
+        document.getElementById('debtList').innerHTML = debtHtml || 'All drivers paid up ✅';
+        document.getElementById('pendingDrivers').innerHTML = pendingHtml || 'No pending verifications';
+      });
+
+      onValue(ref(db, 'banned'), snap => {
+        const banned = snap.val() || {};
+        let html = '';
+        Object.keys(banned).forEach(phone => {
+          html += `<div class="glass" style="padding:10px; margin:5px 0;">📱 ${phone} <button class="btn-small" onclick="unbanNumber('${phone}')">UNBAN</button></div>`;
+        });
+        document.getElementById('bannedList').innerHTML = html || 'No banned numbers';
+      });
+    }
+
+    function loadCustomers() {
+      onValue(ref(db, 'customers'), snap => {
+        const customers = snap.val() || {};
+        let html = '';
+        Object.values(customers).forEach(c => {
+          html += `<div class="glass" style="padding:10px; margin:5px 0;">
+            👤 ${c.name || 'Unknown'}<br>📱 ${c.phone}<br>
+            Last ride: ${new Date(c.lastRide).toLocaleString()}<br>
+            From: ${c.pickup}
+          </div>`;
+        });
+        document.getElementById('customersList').innerHTML = html || 'No customers yet';
+      });
+    }
+
+    function loadRideRequests() {
+      onValue(ref(db, 'rides'), (snap) => {
+        const rides = snap.val() || {};
+        let htmlDriver = '';
+        let htmlAdmin = '';
+        Object.entries(rides).forEach(([id, r]) => {
+            if (r.status === 'pending') {
+                htmlDriver += `<div class="glass" style="padding:15px;">
+                    <b style="font-size:18px; color:var(--cyan)">R${r.fare} CASH</b> | ${r.distance?.toFixed(1)}km<br>
+                    ${r.riderName}<br>
+                    ${r.pickup}<br>${r.dropoff}<br>
+                    <small>${new Date(r.timestamp).toLocaleTimeString()}</small>
+                </div>`;
+
+                htmlAdmin += `<div class="glass" style="padding:15px;">
+                    <b style="font-size:18px; color:var(--cyan)">R${r.fare} CASH</b> | ${r.distance?.toFixed(1)}km<br>
+                    ${r.riderName} - ${r.riderPhone}<br>
+                    ${r.pickup}<br>${r.dropoff}<br>
+                    <small>${new Date(r.timestamp).toLocaleTimeString()}</small>
+                </div>`;
+            }
+        });
+        document.getElementById('rideRequests').innerHTML = htmlDriver || 'No requests';
+        document.getElementById('adminRequests').innerHTML = htmlAdmin || 'No pending requests'; 
+      });
+    }
+
+    window.clearDebt = (id) => {
+      update(ref(db, `drivers/${id}`), { debt: 0, banned: false, lastPaymentDate: Date.now() });
+      showToast('✅ Debt cleared');
+    }
+
+    window.approveDriver = (id) => {
+      update(ref(db, `drivers/${id}`), { status: 'approved' });
+      get(ref(db, `drivers/${id}`)).then(snap => {
+        const d = snap.val();
+        window.open(`https://wa.me/${d.phone}?text=✅ EMR APPROVED: Hi ${d.name}, you're now active. Login with your phone + PIN to go online.`, '_blank');
+        showToast('✅ Driver approved');
+      });
+    }
+
+    window.banDriver = (id) => {
+      update(ref(db, `drivers/${id}`), { banned: true, active: false, status: 'banned' });
+      showToast('🚫 Driver banned');
+    }
+
+    window.removeDriver = (id) => {
+      if(confirm('Delete this driver permanently?')){
+        remove(ref(db, `drivers/${id}`));
+        showToast('🚫 Driver removed');
+      }
+    }
+
+    window.clearAllData = () => {
+      if(confirm('⚠️ DANGER: This will delete ALL rides, drivers, customers. Are you sure?')){
+        remove(ref(db, 'rides'));
+        remove(ref(db, 'drivers'));
+        remove(ref(db, 'customers'));
+        remove(ref(db, 'banned'));
+        remove(ref(db, 'chats'));
+        showToast('✅ All data cleared');
+        setTimeout(() => location.reload(), 1000);
+      }
+    }
+
+    window.banNumber = () => {
+      const phone = document.getElementById('banPhone').value.replace(/[^0-9]/g,'');
+      if (phone) {
+        set(ref(db, `banned/${phone}`), true);
+        document.getElementById('banPhone').value = '';
+        showToast('🚫 Number banned');
+      }
+    }
+
+    window.unbanNumber = (phone) => {
+      remove(ref(db, `banned/${phone}`));
+      showToast('✅ Number unbanned');
+    }
+
+    window.blastDrivers = () => {
+      const msg = document.getElementById('blastMessage').value;
+      if (!msg) return alert('Type a message first');
+      get(ref(db, 'drivers')).then(snap => {
+        Object.values(snap.val() || {}).forEach(d => {
+          if (d.status === 'approved') {
+            window.open(`https://wa.me/${d.phone}?text=${encodeURIComponent('EMR ADMIN: ' + msg)}`, '_blank');
+          }
+        });
+      });
+    }
+
+    window.blastRiders = () => {
+      const msg = document.getElementById('blastMessage').value;
+      if (!msg) return alert('Type a message first');
+      get(ref(db, 'customers')).then(snap => {
+        Object.values(snap.val() || {}).forEach(c => {
+          window.open(`https://wa.me/${c.phone}?text=${encodeURIComponent('EMR: ' + msg)}`, '_blank');
+        });
+      });
+    }
+
+    // FIXED: ONLY 1 RIDE LISTENER NOW
+    onValue(ref(db, 'rides'), (snap) => {
+      const rides = snap.val() || {}; let html = '';
+      Object.entries(rides).forEach(([id, r]) => {
+        if (r.status === 'pending') {
+          html += `<div class="glass" style="padding:15px;">
+            <b style="font-size:18px; color:var(--cyan)">R${r.fare} CASH</b> | ${r.distance?.toFixed(1)}km<br>
+            📍 ${r.pickup}<br>🏁 ${r.dropoff}<br>
+            <button class="btn-small" onclick="acceptRide('${id}', '${r.riderPhone}', '${r.pickup}', ${r.fare}, '${r.riderName}')">ACCEPT</button>
+          </div>`;
+        }
+        // Show active ride for driver
+        if (r.driverId === currentUser.id) {
+          activeRideId = id;
+          activeRideData = r;
+          document.getElementById('activeRidePanel').classList.remove('hidden');
+
+          let phoneText = r.status === 'accepted' ? ` - ${r.riderPhone}` : '';
+
+          document.getElementById('activeRideDetails')
+          .innerHTML = `Rider: ${r.riderName}${phoneText}<br>${r.pickup} → ${r.dropoff}<br>Collect: <b style="color:var(--cyan)">R${r.fare} CASH</b>`;
+          
+          loadChat(id);
+        }
+      });
+      document.getElementById('rideRequests').innerHTML = html || 'No requests';
+    });
+
+    window.acceptRide = (rideId, riderPhone, pickup, fare, riderName) => {
+      if (!isEMROpen()) return alert('🌙 EMR is closed');
+      get(ref(db, `drivers/${currentUser.id}`)).then(snap => {
+        const d = snap.val();
+        update(ref(db, `rides/${rideId}`), { 
+          status: 'accepted', 
+          driverId: currentUser.id, 
+          driverName: d.name,
+          acceptedAt: Date.now() 
+        });
+        activeRideId = rideId;
+        activeRideData = {riderName, riderPhone, pickup, fare, driverName: d.name, car: d.car, plate: d.plate};
+        localStorage.setItem('currentRideId', rideId);
+        loadChat(rideId);
+        
+        // AUTO WHATSAPP FROM ADMIN
+        const msg = `🚗 EMR FOUND YOUR DRIVER!%0A%0AHi ${riderName}, we found your driver:%0AName: ${d.name}%0ACar: ${d.car}%0APlate: ${d.plate}%0APickup: ${pickup}%0AFare: R${fare} CASH%0A%0ADriver will call you in 2 minutes.%0A- EMR Admin`;
+        window.open(`https://wa.me/${riderPhone}?text=${msg}`, '_blank');
+        window.open(`https://wa.me/${CONFIG.ADMIN_WHATSAPP}?text=${msg}`, '_blank'); // also sends to you for record
+        
+        notifyAdmin('RIDE ACCEPTED', `Driver ${d.name} accepted ride for ${riderName} ${riderPhone}%0APickup: ${pickup}`);
+      });
+    }
+
+    window.completeRide = () => {
+  update(ref(db, `rides/${activeRideId}`), { status: 'completed', completedAt: Date.now() });
+  get(ref(db, `drivers/${currentUser.id}`)).then(snap => {
+    if (snap.exists()) {
+      const d = snap.val();
+      const newDebt = (d.debt || 0) + CONFIG.DRIVER_FEE; // Add R20
+      update(ref(db, `drivers/${currentUser.id}`), {
+        rides: (d.rides || 0) + 1,
+        debt: newDebt,
+        active: false // Force offline so they see new requests when they go online again
+      });
+      notifyAdmin('RIDE COMPLETED', `Driver: ${d.name} ${d.phone}%0AEarned: R${activeRideData.fare}%0AEMR Fee: R${CONFIG.DRIVER_FEE}%0ATotal Owed: R${newDebt}`);
+    }
+  });
+  set(ref(db, `chats/${activeRideId}/completedAt`), Date.now());
+  document.getElementById('activeRidePanel').classList.add('hidden');
+  activeRideId = null;
+  activeRideData = null;
+  localStorage.removeItem('currentRideId');
+  showToast(`✅ Ride complete! R${CONFIG.DRIVER_FEE} added to owing`);
+}
+    if (currentUser.id) {
+      get(ref(db, `drivers/${currentUser.id}`)).then(snap => {
+        if (snap.exists()) {
+          currentUser.type = 'driver';
+          checkDriverStatus();
+          const savedRide = localStorage.getItem('currentRideId');
+          if(savedRide) loadChat(savedRide);
+        }
+      });
+    }
+
+    // AUTO REFRESH EVERY 30 SECONDS
+    setInterval(() => {
+      if(currentUser.type === 'driver') updateDriverLocation();
+      if(document.getElementById('adminDash') && !document.getElementById('adminDash').classList.contains('hidden')){
+        loadDriverMarkers();
+      }
+    }, 30000);
+
+    // AUTO DELETE CHATS AFTER 72 HOURS
+    setInterval(() => {
+      get(ref(db, 'chats')).then(snap => {
+        Object.entries(snap.val() || {}).forEach(([rideId, data]) => {
+          if(data.completedAt && Date.now() - data.completedAt > 72 * 60 * 60 * 1000){
+            remove(ref(db, `chats/${rideId}`));
+          }
+        });
+      });
+    }, 3600000);
+    // PAY BALANCE WHATSAPP
+function payBalance(){
+  const balance = document.getElementById('debtAmount').innerText.replace('R','');
+  const phone = CONFIG.ADMIN_WHATSAPP; 
+  const message = `Hi Admin, Driver wants to pay debt of R${balance}`;
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`);
+}
+// LOAD LEADERBOARD
+function loadLeaderboard(){
+  const list = document.getElementById('leaderboard-list');
+  if(!list) return;
+  get(ref(db, 'drivers')).then(snap => {
+    const drivers = [];
+    snap.forEach(child => {
+      const d = child.val();
+      drivers.push({name: d.name, rides: d.rides || 0});
+    });
+    drivers.sort((a,b) => b.rides - a.rides);
+    const top5 = drivers.slice(0,5);
+    
+    list.innerHTML = top5.map((d,i) => `
+      <div style="display:flex; justify-content:space-between; padding:10px; margin:5px 0; background:rgba(255,0,229,0.1); border-radius:8px;">
+        <span><b>${i+1}.</b> ${d.name}</span>
+        <span><b>${d.rides}</b> rides</span>
+      </div>
+    `).join('');
+  });
+}
+
+// CALL IT WHEN DRIVER LOGS IN - add this inside your loginDriver() function
+loadLeaderboard();
+
+  </script>
+  <!-- EM RIDES 16.5S BLOCKER --> <style> #em-loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 99999; display: flex; justify-content: center; align-items: center; opacity: 0; visibility: hidden; } /* BAR IN CENTER */ #loading-bar { width: 0%; height: 5px; background: linear-gradient(90deg, #00F0FF, #FF00D4); border-radius: 3px; box-shadow: 0 0 25px #00F0FF, 0 0 40px #FF00D4; opacity: 1; } @keyframes barLoadReverse { 0% { width: 0%; } 33% { width: 0%; } /* 0-5s black */ 66% { width: 100%; } /* 5-10s load */ 100% { width: 0%; } /* 10-15s reverse */ } @keyframes fadeIn { to { opacity: 1; visibility: visible; } } @keyframes loaderGone { to { opacity: 0; visibility: hidden; } } </style> <div id="em-loader"> <div id="loading-bar"></div> </div> <script> // 1.5 SECOND SPLASH setTimeout(() => { document.getElementById('em-loader').style.animation = 'fadeIn 0.5s forwards'; document.getElementById('loading-bar').style.animation = 'barLoadReverse 15s linear forwards'; }, 1500); // <-- 1.5s // 16.5S TOTAL: 1.5s splash + 15s bar setTimeout(() => { document.getElementById('em-loader').style.animation = 'loaderGone 0.5s forwards'; }, 16500); </script>
+  <!-- EM RIDES Cookie Banner --> <style> #cookie-banner {position:fixed; bottom:20px; left:20px; right:20px; background:#111; color:#fff; padding:15px; border-radius:10px; box-shadow:0 4px 12px rgba(0,0,0,0.4); z-index:99999; font-family:Arial; font-size:14px; display:none; max-width:500px; margin:auto;} #cookie-banner button {background:#15803d; color:#fff; border:none; padding:10px 15px; border-radius:6px; margin:5px; cursor:pointer; font-weight:bold;} #cookie-banner a {color:#4ade80; text-decoration:underline;} </style> <div id="cookie-banner"> <p>🍪 EM RIDES uses cookies to improve your ride booking experience. Analytics cookies help us serve you better. <a href="/cookie-policy.html">Cookie Policy</a></p> <button onclick="acceptCookies()">Allow all</button> <button onclick="rejectCookies()">Reject all</button> </div> <script> function acceptCookies(){ localStorage.setItem('em_cookies', 'accepted'); document.getElementById('cookie-banner').style.display='none'; gtag('consent', 'update', {'analytics_storage': 'granted', 'ad_storage': 'granted'}); } function rejectCookies(){ localStorage.setItem('em_cookies', 'rejected'); document.getElementById('cookie-banner').style.display='none'; } if(!localStorage.getItem('em_cookies')){ setTimeout(()=>{document.getElementById('cookie-banner').style.display='block'}, 1000); } </script>
+</body>
+</html>

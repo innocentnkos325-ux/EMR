@@ -1,0 +1,64 @@
+.tnc-body {
+  background: #0A0A0F;
+  color: #E0E0E0;
+  font-family: 'Poppins', sans-serif;
+  margin: 0;
+  padding: 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+.tnc-container {
+  background: #12121A;
+  border: 2px solid #00F0FF;
+  box-shadow: 0 0 25px #00F0FF;
+  border-radius: 20px;
+  padding: 25px;
+  max-width: 500px;
+  width: 100%;
+}
+.tnc-logo {
+  text-align: center;
+  font-size: 2.5rem;
+  font-weight: bold;
+  background: linear-gradient(90deg, #00F0FF, #FF00FF);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 10px;
+}
+h1 {
+  color: #00F0FF;
+  text-shadow: 0 0 10px #00F0FF;
+  text-align: center;
+  font-size: 1.4rem;
+}
+.tnc-date { text-align: center; font-size: 0.8rem; color: #888; margin-bottom: 20px; }
+.tnc-scroll {
+  max-height: 350px;
+  overflow-y: auto;
+  padding-right: 10px;
+  border: 1px solid #333;
+  border-radius: 10px;
+  padding: 15px;
+  margin-bottom: 20px;
+}
+.tnc-scroll h2 {
+  color: #00F0FF;
+  font-size: 1rem;
+  margin-top: 15px;
+}
+.tnc-btn-primary {
+  width: 100%;
+  padding: 15px;
+  background: linear-gradient(90deg, #FF00FF, #00F0FF);
+  color: #000;
+  font-weight: bold;
+  font-size: 1.1rem;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  box-shadow: 0 0 20px #FF00FF;
+  transition: 0.3s;
+}
+.tnc-btn-primary:hover { transform: scale(1.02); }
